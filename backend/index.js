@@ -779,7 +779,12 @@ app.post('/api/analyze', requireApiKey, requireJsonContentType, llmAnalysisLimit
           secure: process.env.NODE_ENV === 'production',
         });
       }
-      return res.json(cachedResponse);
+      // Strip session credentials from cached response before serving
+      const safeResponse = { ...cachedResponse };
+      delete safeResponse.csrfToken;
+      delete safeResponse.sessionId;
+      delete safeResponse.sessionOwnerToken;
+      return res.json(safeResponse);
     }
   }
 
@@ -1181,7 +1186,12 @@ if (reviewResult?.fileReviews) {
       };
 
       if (finalCacheKey && !reviewResult?._mock) {
-        responseCache.set(finalCacheKey, responseObject, repoUrl);
+        // Strip session credentials from cached response
+        const cacheEntry = { ...responseObject };
+        delete cacheEntry.csrfToken;
+        delete cacheEntry.sessionId;
+        delete cacheEntry.sessionOwnerToken;
+        responseCache.set(finalCacheKey, cacheEntry, { repoUrl });
       }
 
       return res.json(responseObject);
